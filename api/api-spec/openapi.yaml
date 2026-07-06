@@ -1,0 +1,3313 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Kaam Hai API — connecting India's construction workforce (Hyderabad v1)
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Phone-OTP authentication
+  - name: profile
+    description: Current user & role profiles
+  - name: catalog
+    description: Reference data (trades, localities)
+  - name: jobs
+    description: Job postings & nearby matching
+  - name: applications
+    description: Job applications & hiring
+  - name: notifications
+    description: In-app notifications & push devices
+  - name: attendance
+    description: On-site attendance & earnings
+  - name: payments
+    description: Wallet, advances & UPI payouts
+  - name: ratings
+    description: Verified ratings & reputation
+  - name: messaging
+    description: Conversations & chat
+  - name: projects
+    description: Owner projects, quotations & cost estimator
+  - name: account
+    description: DPDP data export & account deletion
+  - name: admin
+    description: Admin — trust, safety & operations
+security:
+  - bearerAuth: []
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      security: []
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /readyz:
+    get:
+      operationId: readyCheck
+      tags: [health]
+      summary: Readiness (checks the database)
+      security: []
+      responses:
+        "200":
+          description: Ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+        "503":
+          description: Not ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+
+  /auth/otp/request:
+    post:
+      operationId: requestOtp
+      tags: [auth]
+      summary: Request an OTP
+      description: Sends a one-time code to the phone for the given role.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpRequest"
+      responses:
+        "200":
+          description: OTP dispatched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtpRequestResult"
+        "429":
+          $ref: "#/components/responses/Error"
+
+  /auth/otp/verify:
+    post:
+      operationId: verifyOtp
+      tags: [auth]
+      summary: Verify an OTP and sign in
+      description: Verifies the code and returns auth tokens, creating the account on first login.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpVerify"
+      responses:
+        "200":
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResult"
+        "400":
+          $ref: "#/components/responses/Error"
+
+  /auth/refresh:
+    post:
+      operationId: refreshToken
+      tags: [auth]
+      summary: Rotate refresh token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          description: New tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTokens"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Revoke a refresh token (sign out)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "204":
+          description: Logged out
+        "400":
+          $ref: "#/components/responses/Error"
+
+  /me:
+    get:
+      operationId: getMe
+      tags: [profile]
+      summary: Get the current authenticated user
+      responses:
+        "200":
+          description: Current user with profile-completeness flags
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteMyAccount
+      tags: [account]
+      summary: Delete my account (DPDP right to erasure)
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /me/worker-profile:
+    put:
+      operationId: upsertWorkerProfile
+      tags: [profile]
+      summary: Create or update the worker profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkerProfileInput"
+      responses:
+        "200":
+          description: Saved profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkerProfile"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /me/availability:
+    put:
+      operationId: setAvailability
+      tags: [profile]
+      summary: Set worker availability and last known location
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvailabilityInput"
+      responses:
+        "204":
+          description: Updated
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /trades:
+    get:
+      operationId: listTrades
+      tags: [catalog]
+      summary: List construction trades
+      security: []
+      responses:
+        "200":
+          description: Trades
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Trade"
+
+  /localities:
+    get:
+      operationId: listLocalities
+      tags: [catalog]
+      summary: List localities (Hyderabad wards & labour addas)
+      security: []
+      parameters:
+        - name: city
+          in: query
+          schema:
+            type: string
+            default: Hyderabad
+        - name: isAdda
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Localities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Locality"
+
+  /me/contractor-profile:
+    put:
+      operationId: upsertContractorProfile
+      tags: [profile]
+      summary: Create or update the contractor profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractorProfileInput"
+      responses:
+        "200":
+          description: Saved profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractorProfile"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /me/owner-profile:
+    put:
+      operationId: upsertOwnerProfile
+      tags: [profile]
+      summary: Create or update the building-owner profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OwnerProfileInput"
+      responses:
+        "200":
+          description: Saved profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerProfile"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /me/verification:
+    post:
+      operationId: submitVerification
+      tags: [profile]
+      summary: Submit KYC identifiers (Aadhaar / e-Shram / BOCW)
+      description: >
+        Stores a masked Aadhaar (never the raw number) plus optional e-Shram and
+        BOCW ids, and moves the worker's verification state forward.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerificationInput"
+      responses:
+        "200":
+          description: Verification status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificationStatus"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /uploads:
+    post:
+      operationId: createUpload
+      tags: [profile]
+      summary: Get a signed target to upload a file
+      description: >
+        Returns a URL the client can PUT/POST a file to, plus the public URL to
+        store on the profile. Backed by Cloudinary/S3 in prod; a stub in dev.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadRequest"
+      responses:
+        "200":
+          description: Upload target
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadTarget"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /jobs:
+    get:
+      operationId: listJobs
+      tags: [jobs]
+      summary: List job postings
+      security: []
+      parameters:
+        - name: tradeId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        "200":
+          description: Paginated jobs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobPage"
+    post:
+      operationId: createJob
+      tags: [jobs]
+      summary: Post a job (contractor only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobInput"
+      responses:
+        "201":
+          description: Created job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /jobs/nearby:
+    get:
+      operationId: getNearbyJobs
+      tags: [jobs]
+      summary: Find open jobs near a location
+      description: Returns open jobs within radiusKm of (lat,lng), nearest first.
+      security: []
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: lng
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: radiusKm
+          in: query
+          schema:
+            type: number
+            default: 5
+        - name: tradeId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 30
+      responses:
+        "200":
+          description: Nearby jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NearbyJob"
+
+  /workers/nearby:
+    get:
+      operationId: getNearbyWorkers
+      tags: [jobs]
+      summary: Find available workers near a location (contractor board)
+      description: Available workers within radiusKm of (lat,lng), nearest first.
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: lng
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: radiusKm
+          in: query
+          schema:
+            type: number
+            default: 5
+        - name: tradeId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 30
+      responses:
+        "200":
+          description: Nearby workers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NearbyWorker"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /me/saved-jobs:
+    get:
+      operationId: listSavedJobs
+      tags: [jobs]
+      summary: List the worker's saved jobs
+      responses:
+        "200":
+          description: Saved jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Job"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /jobs/{id}/save:
+    post:
+      operationId: saveJob
+      tags: [jobs]
+      summary: Bookmark a job (worker only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Saved
+        "401":
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: unsaveJob
+      tags: [jobs]
+      summary: Remove a bookmarked job (worker only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Removed
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /jobs/{id}:
+    get:
+      operationId: getJob
+      tags: [jobs]
+      summary: Get a job by id
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /jobs/{id}/apply:
+    post:
+      operationId: applyToJob
+      tags: [applications]
+      summary: Apply to a job (worker only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplyInput"
+      responses:
+        "201":
+          description: Application created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+        "401":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+
+  /applications:
+    get:
+      operationId: listMyApplications
+      tags: [applications]
+      summary: List the current user's applications
+      description: For a worker, their applications; for a contractor, applications to their jobs.
+      responses:
+        "200":
+          description: Applications (enriched with job and/or worker details)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApplicationCard"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /applications/{id}/status:
+    patch:
+      operationId: updateApplicationStatus
+      tags: [applications]
+      summary: Accept or reject an application (contractor only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplicationStatusUpdate"
+      responses:
+        "200":
+          description: Updated application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /applications/{id}/withdraw:
+    post:
+      operationId: withdrawApplication
+      tags: [applications]
+      summary: Withdraw an application (worker only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Withdrawn application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Application"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: List the current user's notifications
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      responses:
+        "204":
+          description: Done
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /notifications/{id}/read:
+    post:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark a notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Done
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /me/devices:
+    post:
+      operationId: registerDevice
+      tags: [notifications]
+      summary: Register a push device token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceInput"
+      responses:
+        "204":
+          description: Registered
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /attendance/check-in:
+    post:
+      operationId: checkIn
+      tags: [attendance]
+      summary: Geo-fenced check-in at a job site (worker, must be hired)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckInInput"
+      responses:
+        "200":
+          description: Attendance record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attendance"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /attendance/check-out:
+    post:
+      operationId: checkOut
+      tags: [attendance]
+      summary: Check out of a job site (worker)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckOutInput"
+      responses:
+        "200":
+          description: Attendance record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attendance"
+        "401":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /attendance/{id}:
+    patch:
+      operationId: markAttendance
+      tags: [attendance]
+      summary: Set an attendance status (contractor, own job)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttendanceStatusUpdate"
+      responses:
+        "200":
+          description: Updated record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attendance"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /attendance:
+    get:
+      operationId: getRoster
+      tags: [attendance]
+      summary: Daily attendance roster for a contractor's jobs
+      parameters:
+        - name: date
+          in: query
+          description: YYYY-MM-DD (defaults to today, IST)
+          schema:
+            type: string
+            format: date
+        - name: jobId
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Roster entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RosterEntry"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /me/attendance:
+    get:
+      operationId: getMyAttendance
+      tags: [attendance]
+      summary: Worker attendance history + earnings summary
+      responses:
+        "200":
+          description: Attendance history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyAttendance"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /workers/{workerId}/advance:
+    post:
+      operationId: giveAdvance
+      tags: [payments]
+      summary: Record an advance (peshgi) paid to a worker (contractor)
+      parameters:
+        - name: workerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdvanceInput"
+      responses:
+        "200":
+          description: Ledger entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WalletEntry"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /payouts:
+    post:
+      operationId: createPayout
+      tags: [payments]
+      summary: Settle a worker's unpaid earnings (contractor) via UPI
+      description: >
+        Computes unsettled attendance earnings minus outstanding advances and
+        initiates a UPI payout. Send an `Idempotency-Key` header to make retries
+        safe.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PayoutInput"
+      responses:
+        "200":
+          description: Payout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payout"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /me/payouts:
+    get:
+      operationId: listMyPayouts
+      tags: [payments]
+      summary: List payouts (received as worker, or initiated as contractor)
+      responses:
+        "200":
+          description: Payouts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payout"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /me/wallet:
+    get:
+      operationId: getWallet
+      tags: [payments]
+      summary: Worker wallet balance + ledger
+      responses:
+        "200":
+          description: Wallet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /payments/webhook:
+    post:
+      operationId: paymentsWebhook
+      tags: [payments]
+      summary: Payment-provider webhook (signature-verified)
+      description: Accepts the raw provider event body; not a client-facing operation.
+      security: []
+      responses:
+        "204":
+          description: Acknowledged
+        "400":
+          $ref: "#/components/responses/Error"
+
+  /ratings:
+    post:
+      operationId: createRating
+      tags: [ratings]
+      summary: Rate a counterparty from a completed job (verified)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RatingInput"
+      responses:
+        "200":
+          description: Rating
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rating"
+        "403":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+
+  /ratings/pending:
+    get:
+      operationId: listPendingRatings
+      tags: [ratings]
+      summary: Jobs the current user can still rate
+      responses:
+        "200":
+          description: Pending ratings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PendingRating"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /users/{userId}/ratings:
+    get:
+      operationId: listUserRatings
+      tags: [ratings]
+      summary: Reviews received by a user
+      security: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Ratings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RatingView"
+
+  /conversations:
+    get:
+      operationId: listConversations
+      tags: [messaging]
+      summary: List my conversations
+      responses:
+        "200":
+          description: Conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ConversationView"
+        "401":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: openConversation
+      tags: [messaging]
+      summary: Find or create a conversation with another user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConversationInput"
+      responses:
+        "200":
+          description: Conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /conversations/{id}/messages:
+    get:
+      operationId: listMessages
+      tags: [messaging]
+      summary: Messages in a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+        "403":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: sendMessage
+      tags: [messaging]
+      summary: Send a message
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageInput"
+      responses:
+        "200":
+          description: Sent message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /conversations/{id}/read:
+    post:
+      operationId: markConversationRead
+      tags: [messaging]
+      summary: Mark the conversation's incoming messages read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Done
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /realtime/token:
+    get:
+      operationId: getRealtimeToken
+      tags: [messaging]
+      summary: Token for the managed realtime provider (Ably/Pusher)
+      responses:
+        "200":
+          description: Token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RealtimeToken"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /estimate:
+    post:
+      operationId: estimateCost
+      tags: [projects]
+      summary: AI cost & material estimate for a construction project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EstimateInput"
+      responses:
+        "200":
+          description: Estimate
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Estimate"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /projects:
+    post:
+      operationId: createProject
+      tags: [projects]
+      summary: Create a construction project (owner)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectInput"
+      responses:
+        "201":
+          description: Project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Project"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /me/projects:
+    get:
+      operationId: listMyProjects
+      tags: [projects]
+      summary: List the owner's projects
+      responses:
+        "200":
+          description: Projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProjectCard"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /projects/open:
+    get:
+      operationId: listOpenProjects
+      tags: [projects]
+      summary: Projects open for quoting (contractor)
+      responses:
+        "200":
+          description: Open projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProjectCard"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /projects/{id}:
+    get:
+      operationId: getProject
+      tags: [projects]
+      summary: Get a project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectCard"
+        "404":
+          $ref: "#/components/responses/Error"
+
+  /projects/{id}/quotations:
+    get:
+      operationId: listProjectQuotations
+      tags: [projects]
+      summary: Quotations for a project (owner, for comparison)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Quotations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuotationView"
+        "403":
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: submitQuotation
+      tags: [projects]
+      summary: Submit a quotation (contractor)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuotationInput"
+      responses:
+        "201":
+          description: Quotation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quotation"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /me/quotations:
+    get:
+      operationId: listMyQuotations
+      tags: [projects]
+      summary: Quotations I submitted (contractor)
+      responses:
+        "200":
+          description: Quotations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Quotation"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /quotations/{id}:
+    patch:
+      operationId: updateQuotationStatus
+      tags: [projects]
+      summary: Accept or reject a quotation (owner)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuotationStatusUpdate"
+      responses:
+        "200":
+          description: Quotation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quotation"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /contractors/search:
+    get:
+      operationId: searchContractors
+      tags: [projects]
+      summary: Search contractors (owner)
+      parameters:
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: minRating
+          in: query
+          schema:
+            type: number
+        - name: verifiedOnly
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Contractors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ContractorSearchResult"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /reports:
+    post:
+      operationId: createReport
+      tags: [account]
+      summary: Report abuse or a problem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportInput"
+      responses:
+        "201":
+          description: Report filed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /me/export:
+    get:
+      operationId: exportMyData
+      tags: [account]
+      summary: Export all of my data (DPDP)
+      responses:
+        "200":
+          description: Data bundle
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportBundle"
+        "401":
+          $ref: "#/components/responses/Error"
+
+  /admin/stats:
+    get:
+      operationId: adminStats
+      tags: [admin]
+      summary: Operations dashboard metrics
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /admin/verifications:
+    get:
+      operationId: adminListVerifications
+      tags: [admin]
+      summary: Pending KYC / verification queue
+      responses:
+        "200":
+          description: Queue
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VerificationQueueItem"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /admin/verifications/{userId}:
+    post:
+      operationId: adminDecideVerification
+      tags: [admin]
+      summary: Approve or reject a user's verification
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerificationDecision"
+      responses:
+        "204":
+          description: Decided
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /admin/reports:
+    get:
+      operationId: adminListReports
+      tags: [admin]
+      summary: Abuse reports
+      responses:
+        "200":
+          description: Reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Report"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /admin/users/{id}/suspend:
+    post:
+      operationId: adminSuspendUser
+      tags: [admin]
+      summary: Suspend a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Suspended
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /admin/fraud/duplicate-devices:
+    get:
+      operationId: adminDuplicateDevices
+      tags: [admin]
+      summary: Device tokens shared by multiple accounts (fraud signal)
+      responses:
+        "200":
+          description: Duplicates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DuplicateDevice"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /admin/users:
+    get:
+      operationId: adminListUsers
+      tags: [admin]
+      summary: List users (paginated, filterable)
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [worker, contractor, owner, admin]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, suspended, deleted]
+        - name: q
+          in: query
+          description: Match phone or name
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: Users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserPage"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /admin/users/{id}/unsuspend:
+    post:
+      operationId: adminUnsuspendUser
+      tags: [admin]
+      summary: Reactivate a suspended user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Reactivated
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /admin/jobs:
+    get:
+      operationId: adminListJobs
+      tags: [admin]
+      summary: Recent jobs
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminJob"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /admin/payouts:
+    get:
+      operationId: adminListPayouts
+      tags: [admin]
+      summary: Recent payouts
+      responses:
+        "200":
+          description: Payouts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminPayout"
+        "403":
+          $ref: "#/components/responses/Error"
+
+  /admin/audit:
+    get:
+      operationId: adminListAudit
+      tags: [admin]
+      summary: Recent audit-log entries
+      responses:
+        "200":
+          description: Audit entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminAuditEntry"
+        "403":
+          $ref: "#/components/responses/Error"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+
+    Role:
+      type: string
+      enum: [worker, contractor, owner, admin]
+
+    WageType:
+      type: string
+      enum: [daily, monthly, piece]
+
+    OtpRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          description: E.164 Indian phone, e.g. +919876543210
+        role:
+          $ref: "#/components/schemas/Role"
+      required: [phone, role]
+
+    OtpRequestResult:
+      type: object
+      properties:
+        challengeId:
+          type: string
+          format: uuid
+        expiresInSeconds:
+          type: integer
+      required: [challengeId, expiresInSeconds]
+
+    OtpVerify:
+      type: object
+      properties:
+        phone:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+        code:
+          type: string
+      required: [phone, role, code]
+
+    AuthTokens:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+      required: [accessToken, refreshToken]
+
+    AuthResult:
+      type: object
+      properties:
+        tokens:
+          $ref: "#/components/schemas/AuthTokens"
+        user:
+          $ref: "#/components/schemas/User"
+        isNewUser:
+          type: boolean
+      required: [tokens, user, isNewUser]
+
+    RefreshRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+      required: [refreshToken]
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        phone:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+        language:
+          type: string
+        status:
+          type: string
+      required: [id, phone, role, language, status]
+
+    Me:
+      allOf:
+        - $ref: "#/components/schemas/User"
+        - type: object
+          properties:
+            hasProfile:
+              type: boolean
+              description: A role-specific profile row exists.
+            profileComplete:
+              type: boolean
+              description: The profile has the minimum fields to use the app.
+          required: [hasProfile, profileComplete]
+
+    WorkerProfileInput:
+      type: object
+      properties:
+        name:
+          type: string
+        photoUrl:
+          type: string
+        experienceYears:
+          type: integer
+          minimum: 0
+        languages:
+          type: array
+          items:
+            type: string
+        homeLocalityId:
+          type: string
+          format: uuid
+        defaultWageType:
+          $ref: "#/components/schemas/WageType"
+        expectedDayRate:
+          type: integer
+        upiVpa:
+          type: string
+          description: UPI VPA (name@bank) for receiving payouts.
+        primaryTradeId:
+          type: string
+          format: uuid
+          description: Deprecated — use `skills`. Kept for back-compat.
+        skills:
+          type: array
+          description: Full set of the worker's trades; replaces existing skills.
+          items:
+            $ref: "#/components/schemas/WorkerSkillInput"
+      required: [name]
+
+    WorkerSkillInput:
+      type: object
+      properties:
+        tradeId:
+          type: string
+          format: uuid
+        isPrimary:
+          type: boolean
+        wageType:
+          $ref: "#/components/schemas/WageType"
+        rate:
+          type: integer
+      required: [tradeId]
+
+    WorkerProfile:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        photoUrl:
+          type: string
+          nullable: true
+        experienceYears:
+          type: integer
+        languages:
+          type: array
+          items:
+            type: string
+        isAvailable:
+          type: boolean
+        expectedDayRate:
+          type: integer
+          nullable: true
+        ratingAvg:
+          type: number
+        ratingCount:
+          type: integer
+        jobsCompleted:
+          type: integer
+      required:
+        - userId
+        - name
+        - experienceYears
+        - languages
+        - isAvailable
+        - ratingAvg
+        - ratingCount
+        - jobsCompleted
+
+    AvailabilityInput:
+      type: object
+      properties:
+        isAvailable:
+          type: boolean
+        lat:
+          type: number
+        lng:
+          type: number
+      required: [isAvailable]
+
+    Trade:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        nameI18nKey:
+          type: string
+        level:
+          type: string
+        refDayRateMin:
+          type: integer
+          nullable: true
+        refDayRateMax:
+          type: integer
+          nullable: true
+      required: [id, code, nameI18nKey, level]
+
+    JobInput:
+      type: object
+      properties:
+        tradeId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        workersNeeded:
+          type: integer
+          minimum: 1
+          default: 1
+        wageType:
+          $ref: "#/components/schemas/WageType"
+        rate:
+          type: integer
+        localityId:
+          type: string
+          format: uuid
+        lat:
+          type: number
+        lng:
+          type: number
+        address:
+          type: string
+        startDate:
+          type: string
+          format: date
+        durationDays:
+          type: integer
+        urgency:
+          type: string
+          enum: [normal, urgent]
+      required: [tradeId, title, rate]
+
+    Job:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        contractorId:
+          type: string
+          format: uuid
+        tradeId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        workersNeeded:
+          type: integer
+        wageType:
+          $ref: "#/components/schemas/WageType"
+        rate:
+          type: integer
+        localityId:
+          type: string
+          format: uuid
+          nullable: true
+        lat:
+          type: number
+          nullable: true
+        lng:
+          type: number
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        durationDays:
+          type: integer
+          nullable: true
+        urgency:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        tradeCode:
+          type: string
+          nullable: true
+        tradeNameI18nKey:
+          type: string
+          nullable: true
+        contractorName:
+          type: string
+          nullable: true
+        contractorCompany:
+          type: string
+          nullable: true
+        contractorRating:
+          type: number
+          nullable: true
+        contractorVerified:
+          type: boolean
+          nullable: true
+        localityName:
+          type: string
+          nullable: true
+      required:
+        - id
+        - contractorId
+        - tradeId
+        - title
+        - workersNeeded
+        - wageType
+        - rate
+        - urgency
+        - status
+        - createdAt
+
+    NearbyJob:
+      allOf:
+        - $ref: "#/components/schemas/Job"
+        - type: object
+          properties:
+            distanceKm:
+              type: number
+            rankScore:
+              type: number
+          required: [distanceKm, rankScore]
+
+    NearbyWorker:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        photoUrl:
+          type: string
+          nullable: true
+        experienceYears:
+          type: integer
+        primaryTradeCode:
+          type: string
+          nullable: true
+        expectedDayRate:
+          type: integer
+          nullable: true
+        ratingAvg:
+          type: number
+        ratingCount:
+          type: integer
+        jobsCompleted:
+          type: integer
+        languages:
+          type: array
+          items:
+            type: string
+        distanceKm:
+          type: number
+      required:
+        - userId
+        - name
+        - experienceYears
+        - ratingAvg
+        - ratingCount
+        - jobsCompleted
+        - languages
+        - distanceKm
+
+    JobPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Job"
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+      required: [items, page, pageSize, total]
+
+    ApplyInput:
+      type: object
+      properties:
+        note:
+          type: string
+        gangId:
+          type: string
+          format: uuid
+
+    Application:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        workerId:
+          type: string
+          format: uuid
+          nullable: true
+        gangId:
+          type: string
+          format: uuid
+          nullable: true
+        status:
+          type: string
+        note:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, jobId, status, createdAt]
+
+    ApplicationStatusUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [shortlisted, accepted, rejected]
+      required: [status]
+
+    Locality:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        city:
+          type: string
+        ward:
+          type: string
+          nullable: true
+        pincode:
+          type: string
+          nullable: true
+        lat:
+          type: number
+        lng:
+          type: number
+        isAdda:
+          type: boolean
+      required: [id, name, city, lat, lng, isAdda]
+
+    ContractorProfileInput:
+      type: object
+      properties:
+        name:
+          type: string
+        company:
+          type: string
+        photoUrl:
+          type: string
+        officeLocalityId:
+          type: string
+          format: uuid
+        officeLat:
+          type: number
+        officeLng:
+          type: number
+        gstNumber:
+          type: string
+        licenseUrl:
+          type: string
+      required: [name]
+
+    ContractorProfile:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        company:
+          type: string
+          nullable: true
+        photoUrl:
+          type: string
+          nullable: true
+        gstNumber:
+          type: string
+          nullable: true
+        licenseUrl:
+          type: string
+          nullable: true
+        verificationStatus:
+          type: string
+        ratingAvg:
+          type: number
+        ratingCount:
+          type: integer
+        projectsCompleted:
+          type: integer
+      required:
+        - userId
+        - name
+        - verificationStatus
+        - ratingAvg
+        - ratingCount
+        - projectsCompleted
+
+    OwnerProfileInput:
+      type: object
+      properties:
+        name:
+          type: string
+        photoUrl:
+          type: string
+        localityId:
+          type: string
+          format: uuid
+      required: [name]
+
+    OwnerProfile:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        photoUrl:
+          type: string
+          nullable: true
+        localityId:
+          type: string
+          format: uuid
+          nullable: true
+      required: [userId, name]
+
+    VerificationInput:
+      type: object
+      properties:
+        aadhaarNumber:
+          type: string
+          description: 12-digit Aadhaar. Only a masked form is ever stored.
+        eshramId:
+          type: string
+        bocwId:
+          type: string
+
+    VerificationStatus:
+      type: object
+      properties:
+        aadhaarStatus:
+          type: string
+          enum: [unverified, pending, verified, rejected]
+        aadhaarMasked:
+          type: string
+          nullable: true
+        eshramId:
+          type: string
+          nullable: true
+        bocwId:
+          type: string
+          nullable: true
+      required: [aadhaarStatus]
+
+    UploadRequest:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [profile_photo, license, certificate]
+        contentType:
+          type: string
+      required: [kind, contentType]
+
+    UploadTarget:
+      type: object
+      properties:
+        uploadUrl:
+          type: string
+        publicUrl:
+          type: string
+        method:
+          type: string
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+      required: [uploadUrl, publicUrl, method]
+
+    JobBrief:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        contractorId:
+          type: string
+          format: uuid
+          nullable: true
+        contractorPhone:
+          type: string
+          nullable: true
+        tradeCode:
+          type: string
+          nullable: true
+        rate:
+          type: integer
+        wageType:
+          $ref: "#/components/schemas/WageType"
+        status:
+          type: string
+        localityName:
+          type: string
+          nullable: true
+        contractorName:
+          type: string
+          nullable: true
+      required: [id, title, rate, wageType, status]
+
+    WorkerBrief:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        photoUrl:
+          type: string
+          nullable: true
+        experienceYears:
+          type: integer
+        ratingAvg:
+          type: number
+        primaryTradeCode:
+          type: string
+          nullable: true
+      required: [userId, name, experienceYears, ratingAvg]
+
+    ApplicationCard:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        workerId:
+          type: string
+          format: uuid
+          nullable: true
+        status:
+          type: string
+        note:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        job:
+          oneOf:
+            - $ref: "#/components/schemas/JobBrief"
+            - type: "null"
+        worker:
+          oneOf:
+            - $ref: "#/components/schemas/WorkerBrief"
+            - type: "null"
+      required: [id, jobId, status, createdAt]
+
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+          nullable: true
+        data:
+          type: object
+          additionalProperties: true
+          nullable: true
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, type, title, isRead, createdAt]
+
+    DeviceInput:
+      type: object
+      properties:
+        token:
+          type: string
+        platform:
+          type: string
+          enum: [expo, fcm, apns]
+      required: [token]
+
+    AttendanceStatusValue:
+      type: string
+      enum: [full_day, half_day, absent, overtime]
+
+    Attendance:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        workerId:
+          type: string
+          format: uuid
+        workDate:
+          type: string
+          format: date
+        status:
+          $ref: "#/components/schemas/AttendanceStatusValue"
+        checkInAt:
+          type: string
+          format: date-time
+          nullable: true
+        checkOutAt:
+          type: string
+          format: date-time
+          nullable: true
+        checkInLat:
+          type: number
+          nullable: true
+        checkInLng:
+          type: number
+          nullable: true
+      required: [id, jobId, workerId, workDate, status]
+
+    CheckInInput:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        lat:
+          type: number
+        lng:
+          type: number
+      required: [jobId, lat, lng]
+
+    CheckOutInput:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+      required: [jobId]
+
+    AttendanceStatusUpdate:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/AttendanceStatusValue"
+      required: [status]
+
+    RosterEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        jobTitle:
+          type: string
+          nullable: true
+        workDate:
+          type: string
+          format: date
+        status:
+          $ref: "#/components/schemas/AttendanceStatusValue"
+        checkInAt:
+          type: string
+          format: date-time
+          nullable: true
+        checkOutAt:
+          type: string
+          format: date-time
+          nullable: true
+        worker:
+          oneOf:
+            - $ref: "#/components/schemas/WorkerBrief"
+            - type: "null"
+      required: [id, jobId, workDate, status]
+
+    WorkerAttendanceItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        jobTitle:
+          type: string
+          nullable: true
+        workDate:
+          type: string
+          format: date
+        status:
+          $ref: "#/components/schemas/AttendanceStatusValue"
+        rate:
+          type: integer
+        wageType:
+          $ref: "#/components/schemas/WageType"
+        earned:
+          type: integer
+          description: Earnings for the day in rupees (rate × day-factor).
+      required: [id, jobId, workDate, status, rate, wageType, earned]
+
+    MyAttendance:
+      type: object
+      properties:
+        summary:
+          type: object
+          properties:
+            daysWorked:
+              type: number
+            totalEarned:
+              type: integer
+          required: [daysWorked, totalEarned]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkerAttendanceItem"
+      required: [summary, items]
+
+    AdvanceInput:
+      type: object
+      properties:
+        amountPaise:
+          type: integer
+          minimum: 1
+        note:
+          type: string
+      required: [amountPaise]
+
+    PayoutInput:
+      type: object
+      properties:
+        workerId:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        upiVpa:
+          type: string
+      required: [workerId]
+
+    Payout:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+          nullable: true
+        contractorId:
+          type: string
+          format: uuid
+          nullable: true
+        workerId:
+          type: string
+          format: uuid
+        amountPaise:
+          type: integer
+        earningsPaise:
+          type: integer
+          nullable: true
+        advancePaise:
+          type: integer
+          nullable: true
+        status:
+          type: string
+        upiVpa:
+          type: string
+          nullable: true
+        providerRef:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, workerId, amountPaise, status, createdAt]
+
+    WalletEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        entryType:
+          type: string
+        amountPaise:
+          type: integer
+        balanceAfterPaise:
+          type: integer
+        refType:
+          type: string
+          nullable: true
+        note:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, entryType, amountPaise, balanceAfterPaise, createdAt]
+
+    Wallet:
+      type: object
+      properties:
+        balancePaise:
+          type: integer
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/WalletEntry"
+      required: [balancePaise, entries]
+
+    PersonBrief:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          nullable: true
+        photoUrl:
+          type: string
+          nullable: true
+        role:
+          type: string
+      required: [userId, role]
+
+    RatingInput:
+      type: object
+      properties:
+        toUserId:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        score:
+          type: integer
+          minimum: 1
+          maximum: 5
+        review:
+          type: string
+      required: [toUserId, jobId, score]
+
+    Rating:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+        fromUserId:
+          type: string
+          format: uuid
+        toUserId:
+          type: string
+          format: uuid
+        score:
+          type: integer
+        review:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, jobId, fromUserId, toUserId, score, createdAt]
+
+    RatingView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        score:
+          type: integer
+        review:
+          type: string
+          nullable: true
+        fromName:
+          type: string
+          nullable: true
+        jobTitle:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, score, createdAt]
+
+    PendingRating:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        jobTitle:
+          type: string
+          nullable: true
+        counterpartyId:
+          type: string
+          format: uuid
+        counterpartyName:
+          type: string
+          nullable: true
+      required: [jobId, counterpartyId]
+
+    ConversationInput:
+      type: object
+      properties:
+        otherUserId:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+      required: [otherUserId]
+
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+          nullable: true
+        userAId:
+          type: string
+          format: uuid
+        userBId:
+          type: string
+          format: uuid
+        lastMessageAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, userAId, userBId, createdAt]
+
+    ConversationView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        jobId:
+          type: string
+          format: uuid
+          nullable: true
+        otherUser:
+          $ref: "#/components/schemas/PersonBrief"
+        lastMessageBody:
+          type: string
+          nullable: true
+        lastMessageAt:
+          type: string
+          format: date-time
+          nullable: true
+        unread:
+          type: integer
+      required: [id, otherUser, unread]
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        conversationId:
+          type: string
+          format: uuid
+        senderId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        body:
+          type: string
+          nullable: true
+        mediaUrl:
+          type: string
+          nullable: true
+        readAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, conversationId, senderId, kind, createdAt]
+
+    MessageInput:
+      type: object
+      properties:
+        body:
+          type: string
+        kind:
+          type: string
+          enum: [text, image, voice]
+        mediaUrl:
+          type: string
+
+    RealtimeToken:
+      type: object
+      properties:
+        token:
+          type: string
+        channelPrefix:
+          type: string
+        provider:
+          type: string
+      required: [token, channelPrefix, provider]
+
+    EstimateInput:
+      type: object
+      properties:
+        builtUpAreaSqft:
+          type: integer
+          minimum: 1
+        floors:
+          type: integer
+          minimum: 1
+          default: 1
+        finishGrade:
+          type: string
+          enum: [basic, standard, premium]
+          default: standard
+      required: [builtUpAreaSqft]
+
+    Estimate:
+      type: object
+      properties:
+        totalAreaSqft:
+          type: integer
+        costPerSqft:
+          type: integer
+        estimatedCost:
+          type: integer
+        budgetLow:
+          type: integer
+        budgetHigh:
+          type: integer
+        timelineDays:
+          type: integer
+        materials:
+          type: object
+          properties:
+            cementBags:
+              type: integer
+            steelKg:
+              type: integer
+            sandCft:
+              type: integer
+            aggregateCft:
+              type: integer
+            bricks:
+              type: integer
+          required: [cementBags, steelKg, sandCft, aggregateCft, bricks]
+        crew:
+          type: object
+          properties:
+            mason:
+              type: integer
+            helper:
+              type: integer
+            supervisor:
+              type: integer
+          required: [mason, helper, supervisor]
+        source:
+          type: string
+      required: [totalAreaSqft, costPerSqft, estimatedCost, budgetLow, budgetHigh, timelineDays, materials, crew]
+
+    ProjectInput:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        localityId:
+          type: string
+          format: uuid
+        builtUpAreaSqft:
+          type: integer
+        floors:
+          type: integer
+        finishGrade:
+          type: string
+        budgetPaise:
+          type: integer
+        startDate:
+          type: string
+          format: date
+      required: [title]
+
+    Project:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        localityId:
+          type: string
+          format: uuid
+          nullable: true
+        builtUpAreaSqft:
+          type: integer
+          nullable: true
+        floors:
+          type: integer
+          nullable: true
+        finishGrade:
+          type: string
+          nullable: true
+        budgetPaise:
+          type: integer
+          nullable: true
+        status:
+          type: string
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, ownerId, title, status, createdAt]
+
+    ProjectCard:
+      allOf:
+        - $ref: "#/components/schemas/Project"
+        - type: object
+          properties:
+            localityName:
+              type: string
+              nullable: true
+            ownerName:
+              type: string
+              nullable: true
+            quotationCount:
+              type: integer
+
+    QuotationInput:
+      type: object
+      properties:
+        amountPaise:
+          type: integer
+          minimum: 1
+        timelineDays:
+          type: integer
+        notes:
+          type: string
+        validUntil:
+          type: string
+          format: date
+      required: [amountPaise]
+
+    Quotation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        projectId:
+          type: string
+          format: uuid
+        contractorId:
+          type: string
+          format: uuid
+        amountPaise:
+          type: integer
+        timelineDays:
+          type: integer
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        status:
+          type: string
+        validUntil:
+          type: string
+          format: date
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, projectId, contractorId, amountPaise, status, createdAt]
+
+    QuotationView:
+      allOf:
+        - $ref: "#/components/schemas/Quotation"
+        - type: object
+          properties:
+            contractorName:
+              type: string
+              nullable: true
+            contractorCompany:
+              type: string
+              nullable: true
+            contractorRating:
+              type: number
+              nullable: true
+            contractorVerified:
+              type: boolean
+
+    QuotationStatusUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [accepted, rejected]
+      required: [status]
+
+    ContractorSearchResult:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        company:
+          type: string
+          nullable: true
+        ratingAvg:
+          type: number
+        ratingCount:
+          type: integer
+        projectsCompleted:
+          type: integer
+        verified:
+          type: boolean
+        city:
+          type: string
+          nullable: true
+        localityName:
+          type: string
+          nullable: true
+      required: [userId, name, ratingAvg, ratingCount, projectsCompleted, verified]
+
+    Readiness:
+      type: object
+      properties:
+        status:
+          type: string
+        db:
+          type: boolean
+      required: [status, db]
+
+    ReportInput:
+      type: object
+      properties:
+        targetType:
+          type: string
+          enum: [user, job, message, review, project]
+        targetId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+      required: [targetType, reason]
+
+    Report:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        reporterId:
+          type: string
+          format: uuid
+        targetType:
+          type: string
+        targetId:
+          type: string
+          format: uuid
+          nullable: true
+        reason:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, reporterId, targetType, reason, status, createdAt]
+
+    ExportBundle:
+      type: object
+      additionalProperties: true
+
+    AdminStats:
+      type: object
+      properties:
+        workers:
+          type: integer
+        contractors:
+          type: integer
+        owners:
+          type: integer
+        totalUsers:
+          type: integer
+        jobs:
+          type: integer
+        openJobs:
+          type: integer
+        applications:
+          type: integer
+        hires:
+          type: integer
+        fillRate:
+          type: number
+        payoutsPaise:
+          type: integer
+        projects:
+          type: integer
+        openReports:
+          type: integer
+      required: [workers, contractors, owners, totalUsers, jobs, openJobs, applications, hires, fillRate, payoutsPaise, projects, openReports]
+
+    VerificationQueueItem:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        role:
+          type: string
+        name:
+          type: string
+          nullable: true
+        kind:
+          type: string
+        status:
+          type: string
+      required: [userId, role, kind, status]
+
+    VerificationDecision:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum: [approved, rejected]
+        reason:
+          type: string
+      required: [decision]
+
+    DuplicateDevice:
+      type: object
+      properties:
+        token:
+          type: string
+        userIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required: [token, userIds]
+
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          nullable: true
+        phone:
+          type: string
+        role:
+          type: string
+        status:
+          type: string
+        language:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, phone, role, status, language, createdAt]
+
+    AdminUserPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUser"
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+      required: [items, total, page, pageSize]
+
+    AdminJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        status:
+          type: string
+        rate:
+          type: integer
+        wageType:
+          type: string
+        workersNeeded:
+          type: integer
+        urgency:
+          type: string
+        contractorName:
+          type: string
+          nullable: true
+        tradeCode:
+          type: string
+          nullable: true
+        localityName:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, title, status, rate, workersNeeded, createdAt]
+
+    AdminPayout:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        workerName:
+          type: string
+          nullable: true
+        contractorName:
+          type: string
+          nullable: true
+        amountPaise:
+          type: integer
+        status:
+          type: string
+        upiVpa:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, amountPaise, status, createdAt]
+
+    AdminAuditEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        actorId:
+          type: string
+          format: uuid
+          nullable: true
+        action:
+          type: string
+        entityType:
+          type: string
+          nullable: true
+        entityId:
+          type: string
+          format: uuid
+          nullable: true
+        ip:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, action, createdAt]

@@ -1,0 +1,20 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "TAWpAX1MuLss2k8FEVa3p"
+uri = "file://frontend/mobile/assets/images/icon.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "sIVeuUl5xYb-2r1NPtJAJ"
+uri = "file://frontend/mobile/assets/images/hero_workers.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "wn5adJhNB_lh_xKss3kFO"
+uri = "file://frontend/mobile/assets/images/hero_contractor.png"
+type = "image"
+title = "generated_image"

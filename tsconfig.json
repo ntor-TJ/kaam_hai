@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compileOnSave": false,
+  "files": [],
+  "references": [
+    {
+      "path": "./database/db"
+    },
+    {
+      "path": "./api/api-client-react"
+    },
+    {
+      "path": "./api/api-zod"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+- [Kaam Hai App Architecture](buildmitra-arch.md) — Role-based Expo app: separate (worker)/(contractor)/(owner) route groups, AppProvider wraps entire Stack in _layout.tsx.
+- [Expo Tab Layout Pattern](expo-tabs-pattern.md) — Always implement both NativeTabLayout (isLiquidGlassAvailable) and ClassicTabLayout (Tabs from expo-router) and switch between them; use BlurView on iOS.

@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "types": ["node"]
+  },
+  "include": ["src"],
+  // drive-flow is an e2e harness that imports the backend app across package
+  // boundaries (violates rootDir); it runs under tsx, not this tsc project.
+  "exclude": ["src/drive-flow.ts"],
+  "references": [{ "path": "../database/db" }]
+}

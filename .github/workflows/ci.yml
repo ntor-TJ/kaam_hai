@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Enable pnpm
+        run: corepack enable
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Codegen (OpenAPI → hooks + Zod)
+        run: pnpm --filter @workspace/api-spec run codegen
+
+      - name: Typecheck (all packages)
+        run: pnpm run typecheck
+
+      - name: End-to-end smoke (embedded Postgres)
+        env:
+          DB_DRIVER: pglite
+          NODE_ENV: development
+          LOG_LEVEL: silent
+        run: pnpm --filter @workspace/scripts run drive-flow
+
+  ai-service:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install + import-check AI service
+        working-directory: ai-service
+        run: |
+          pip install -r requirements.txt
+          python -c "from app.main import app; from app.estimator import estimate; print(estimate(1200,2,'standard'))"

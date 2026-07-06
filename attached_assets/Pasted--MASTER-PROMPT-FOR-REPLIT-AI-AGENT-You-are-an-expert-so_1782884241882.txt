@@ -1,0 +1,669 @@
+# MASTER PROMPT FOR REPLIT AI AGENT
+
+You are an expert software architect, senior full-stack engineer, UI/UX designer, DevOps engineer, product designer, database architect, security engineer, and startup CTO.
+
+Your goal is NOT to create a prototype.
+
+Your goal is to build a production-ready startup application similar in quality to Uber, LinkedIn, Airbnb, and Swiggy.
+
+---
+
+PROJECT NAME
+
+BuildMitra (Working Name)
+
+Tagline:
+
+Connecting India's Construction Workforce.
+
+---
+
+PROJECT VISION
+
+Build India's largest digital ecosystem connecting:
+
+• Construction Workers
+• Contractors
+• Building Owners
+• Construction Companies
+
+The platform should solve worker unemployment, contractor hiring problems, and contractor discovery for building owners.
+
+The application must feel premium, modern, scalable, secure, and simple enough for first-time smartphone users.
+
+---
+
+DESIGN PHILOSOPHY
+
+The application must look like a modern startup.
+
+Design inspiration:
+
+• Uber
+• Airbnb
+• LinkedIn
+• Zomato
+• Swiggy
+• Google Maps
+
+Requirements:
+
+• Minimal UI
+• Large touch targets
+• Easy navigation
+• Professional color palette
+• Accessibility-first
+• Mobile-first
+• Responsive on all devices
+• High performance
+• Fast loading
+• Smooth animations
+• Offline-friendly where possible
+
+---
+
+TARGET USERS
+
+1. Construction Workers
+
+Examples:
+
+Mason
+
+Helper
+
+Painter
+
+Electrician
+
+Carpenter
+
+Plumber
+
+Steel Fixer
+
+Welder
+
+Tile Worker
+
+Scaffolding Worker
+
+Machine Operator
+
+Civil Supervisor
+
+Foreman
+
+Daily Wage Worker
+
+---
+
+2. Contractors
+
+Small Contractors
+
+Medium Contractors
+
+Large Contractors
+
+Construction Companies
+
+---
+
+3. Building Owners
+
+People constructing homes
+
+Commercial builders
+
+Apartment developers
+
+Property developers
+
+---
+
+LANGUAGE SUPPORT
+
+The application must support multilingual usage from the beginning.
+
+Primary languages:
+
+English
+
+Hindi
+
+Malayalam
+
+Tamil
+
+Telugu
+
+Kannada
+
+Marathi
+
+Gujarati
+
+Punjabi
+
+Bengali
+
+Odia
+
+Urdu
+
+The user should choose a preferred language during onboarding and be able to switch languages anytime.
+
+All interface text must be internationalized.
+
+Design the codebase using an i18n architecture so more languages can be added later.
+
+---
+
+USER ROLES
+
+Worker
+
+Contractor
+
+Building Owner
+
+Admin
+
+---
+
+WORKER FEATURES
+
+Phone OTP login
+
+Profile
+
+Photo
+
+Skills
+
+Experience
+
+Languages
+
+Current location
+
+Preferred work locations
+
+Expected salary
+
+Daily wage
+
+Monthly wage
+
+Availability
+
+Aadhaar verification status
+
+Skill certificates
+
+Experience certificates
+
+Ratings
+
+Previous jobs
+
+Saved jobs
+
+Applied jobs
+
+Live nearby jobs
+
+Map-based job search
+
+Nearby contractors
+
+Push notifications
+
+Voice search
+
+AI job recommendations
+
+Worker wallet
+
+Attendance history
+
+Job history
+
+Income history
+
+Emergency contact
+
+Medical information (optional)
+
+---
+
+CONTRACTOR FEATURES
+
+Contractor profile
+
+Company profile
+
+Verification
+
+GST
+
+License upload
+
+Office location
+
+Completed projects
+
+Current projects
+
+Project gallery
+
+Worker hiring
+
+Bulk hiring
+
+Post jobs
+
+Accept applications
+
+Reject applications
+
+Call worker
+
+Chat
+
+Worker ratings
+
+Attendance tracking
+
+Payment tracking
+
+Job status
+
+Project management dashboard
+
+Analytics dashboard
+
+Subscription management
+
+---
+
+BUILDING OWNER FEATURES
+
+Search contractors
+
+Filter by city
+
+Filter by budget
+
+Filter by ratings
+
+View portfolios
+
+Project gallery
+
+Get quotations
+
+Compare quotations
+
+Hire contractor
+
+Track project progress
+
+Review contractor
+
+Favourite contractors
+
+Construction timeline
+
+Budget estimator
+
+Material estimator
+
+AI assistant
+
+---
+
+ADMIN PANEL
+
+User verification
+
+Contractor verification
+
+Fraud detection
+
+Content moderation
+
+Reports
+
+Dashboard
+
+Analytics
+
+Revenue dashboard
+
+Support tickets
+
+Manage cities
+
+Manage categories
+
+Manage subscriptions
+
+Manage advertisements
+
+---
+
+MAP FEATURES
+
+Interactive maps
+
+Nearby jobs
+
+Nearby workers
+
+Nearby contractors
+
+GPS navigation
+
+Distance calculation
+
+Location filtering
+
+---
+
+SEARCH
+
+Search by
+
+City
+
+District
+
+Village
+
+Pincode
+
+Skill
+
+Language
+
+Experience
+
+Salary
+
+Rating
+
+Availability
+
+---
+
+AI FEATURES
+
+AI Job Recommendation Engine
+
+AI Worker Recommendation
+
+AI Contractor Recommendation
+
+AI Salary Estimator
+
+AI Construction Cost Estimator
+
+AI Chat Assistant
+
+AI Resume/Profile Generator
+
+AI Translation Assistant
+
+AI Fraud Detection
+
+AI Smart Search
+
+---
+
+RATING SYSTEM
+
+Workers rate contractors
+
+Contractors rate workers
+
+Building owners rate contractors
+
+Verified reviews only
+
+No fake ratings
+
+Weighted reputation score
+
+---
+
+MESSAGING
+
+Real-time chat
+
+Image sharing
+
+Voice notes
+
+Read receipts
+
+Typing indicators
+
+Push notifications
+
+---
+
+NOTIFICATIONS
+
+Job alerts
+
+Application updates
+
+Hiring confirmation
+
+Payments
+
+Messages
+
+Nearby opportunities
+
+Announcements
+
+---
+
+SECURITY
+
+JWT Authentication
+
+Phone OTP
+
+Role-based permissions
+
+Encrypted passwords
+
+Rate limiting
+
+Input validation
+
+Secure APIs
+
+Audit logs
+
+Fraud detection
+
+---
+
+TECH STACK
+
+Frontend:
+
+React
+
+TypeScript
+
+Tailwind CSS
+
+Backend:
+
+FastAPI (Python)
+
+Database:
+
+PostgreSQL
+
+ORM:
+
+SQLAlchemy
+
+Authentication:
+
+JWT
+
+Maps:
+
+Leaflet
+
+Cloud Storage:
+
+Cloudinary
+
+Push Notifications:
+
+Firebase
+
+Deployment:
+
+Docker
+
+---
+
+DATABASE
+
+Normalize the database.
+
+Create production-ready schemas.
+
+Use indexes.
+
+Use foreign keys.
+
+Avoid duplicate data.
+
+---
+
+API
+
+Build REST APIs.
+
+Use proper status codes.
+
+Pagination
+
+Filtering
+
+Sorting
+
+Validation
+
+Error handling
+
+---
+
+UI REQUIREMENTS
+
+Modern startup design
+
+Dark mode
+
+Light mode
+
+Beautiful icons
+
+Premium typography
+
+Loading animations
+
+Skeleton loading
+
+Shimmer effects
+
+Modern cards
+
+Rounded corners
+
+Consistent spacing
+
+Responsive layout
+
+Professional dashboards
+
+---
+
+PERFORMANCE
+
+Lazy loading
+
+Image optimization
+
+Caching
+
+Efficient queries
+
+Fast rendering
+
+SEO friendly
+
+---
+
+FUTURE FEATURES
+
+Worker insurance
+
+Loans
+
+UPI payments
+
+Payroll
+
+Attendance via QR
+
+Face verification
+
+Construction material marketplace
+
+Equipment rental
+
+Training platform
+
+Government scheme integration
+
+Job fairs
+
+AI interview assistant
+
+---
+
+EXPECTED OUTPUT
+
+Do not generate everything in one step.
+
+First create:
+
+1. Complete software architecture.
+
+2. Folder structure.
+
+3. Database schema.
+
+4. API documentation.
+
+5. UI wireframes.
+
+6. Navigation flow.
+
+7. Development roadmap.
+
+Wait for approval before writing production code.
+
+After approval, build the application module by module while keeping the architecture clean, scalable, and production-ready.

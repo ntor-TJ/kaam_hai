@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1783318776722,
+      "tag": "0000_past_blob",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1783320187207,
+      "tag": "0001_mute_hulk",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1783323558932,
+      "tag": "0002_wandering_gertrude_yorkes",
+      "breakpoints": true
+    }
+  ]
+}
